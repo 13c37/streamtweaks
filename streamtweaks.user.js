@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         streamtweaks
 // @namespace    https://github.com/13c37/kicktweaks
-// @version      0.5.1
-// @description  Small tweaks for Kick and Twitch in one script, each with its own switch: scroll over the volume slider to change the volume, and on Kick streams and VODs that don't reload when you resize the window, VOD resume and a sidebar that stays as you left it. Works next to 7TV, NipahTV and Kick Enhancer.
+// @version      0.5.2
+// @description  kick and twitch tweaks in one script, one switch each · scroll volume · kick: no reload on resize, vod resume, sidebar stays put · works next to 7tv, nipahtv and kick enhancer
 // @author       13c37
 // @license      MIT
 // @homepageURL  https://github.com/13c37/streamtweaks
