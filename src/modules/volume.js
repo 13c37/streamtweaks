@@ -51,7 +51,7 @@ defineModule({
   defaults: { step: '5' },
   fields: [
     ['controls', [
-      ['step', 'volume step per scroll', [['1', '1%'], ['2', '2%'], ['5', '5%'], ['10', '10%']]],
+      ['step', 'volume step per scroll', [['1', '1%'], ['2', '2%'], ['3', '3%'], ['4', '4%'], ['5', '5%'], ['10', '10%']]],
     ]],
   ],
   // up to 0.4.x the player module had these as scrollVolume and volumeStep: taken over once
