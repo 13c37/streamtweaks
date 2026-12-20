@@ -9,7 +9,7 @@ a userscript with small tweaks for kick.com and twitch.tv: scroll over the volum
 
 | tweak | site | what it does |
 |---|---|---|
-| **scroll volume** | kick, twitch | scroll over the volume slider (on kick also the mute button) to change the volume, in steps of 1, 2, 5 or 10 %, like on youtube: only there, not over the whole player, and the page doesn't scroll while you do it |
+| **scroll volume** | kick, twitch | scroll over the volume slider (on kick also the mute button) to change the volume, in steps of 1, 2, 3, 4, 5 or 10 %, like on youtube: only there, not over the whole player, and the page doesn't scroll while you do it |
 | **player** | kick | keeps kick's desktop layout down to 640 px wide, so a half-snapped window keeps all player buttons and the stream doesn't reload (kick switches to its phone layout below 1024 px); keeps a vod's position (and pause) when kick still reloads the player; a vod continues where you stopped, also after closing the tab (a link with `?t=` wins); new tabs start with the quality you picked last |
 | **sidebar** | kick | keeps kick's left sidebar open or closed as you left it: kick opens or closes it by itself when the window crosses 1280 px, and forgets your choice on reload |
 
@@ -34,6 +34,11 @@ settings: userscript manager menu on kick.com or twitch.tv → **settings**. the
 - **debug**: open devtools (`f12`) → console and filter for `[streamtweaks]`.
 
 ## changelog
+
+### 0.5.3
+
+- scroll volume: 3 % and 4 % steps to choose from too.
+- lighter script description.
 
 ### 0.5.2
 
