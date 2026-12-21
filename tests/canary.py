@@ -63,6 +63,9 @@ async def check_layout(b, channel):
     await settle(pg, 'video-player video')
     await pg.wait_for_timeout(3000)
     # the sidebar module: closed by hand at 1600px, it stays closed after kick's resets at 1280px and back
+    # kick shows the button only while the mouse is over the logo area around it (since 2026-12)
+    box = await pg.locator('button[aria-label="Collapse sidebar"]').bounding_box(timeout=10000)
+    await pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
     await pg.click('button[aria-label="Collapse sidebar"]')
     await pg.evaluate('''() => { window.__events = []; window.__wrap = document.getElementById('injected-channel-player');
       const v = document.querySelector('video#video-player');
@@ -126,12 +129,18 @@ async def main():
             await pg.goto(f'https://kick.com{slug}/videos', wait_until='domcontentloaded')
             await settle(pg, 'a[data-testid="media-card-thumbnail"][href*="/videos/"]')
             href = await pg.evaluate("() => document.querySelector('a[data-testid=\"media-card-thumbnail\"][href*=\"/videos/\"]')?.getAttribute('href')")
-            if href:
-                vod = 'https://kick.com' + href
-                break
+            if not href:
+                continue
+            await pg.goto('https://kick.com' + href, wait_until='domcontentloaded')
+            # a vod for mature viewers has no player until the prompt is confirmed; the next channel's vod will do.
+            # checked by the button: the prompt's text is gone for a moment while the page loads
+            await settle(pg, 'video-player video, button:has-text("I am 18+")')
+            if await pg.locator('button:has-text("I am 18+")').count():
+                print(f'SKIP mature vod https://kick.com{href}')
+                continue
+            vod = 'https://kick.com' + href
+            break
         if vod:
-            await pg.goto(vod, wait_until='domcontentloaded')
-            await settle(pg, 'video-player video')
             r = await check_page(pg, 'vod')
             failed |= bool(r.get('error') or r['missing'])
             print(('FAIL ' if r.get('error') or r['missing'] else 'PASS ') + f'vod {vod}', r)
