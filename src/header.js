@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         streamtweaks
 // @namespace    https://github.com/13c37/kicktweaks
-// @version      0.5.3
+// @version      0.5.4
 // @description  kick and twitch tweaks in one script · scroll volume, no reload on resize, vod resume · works with 7tv
 // @author       13c37
 // @license      MIT

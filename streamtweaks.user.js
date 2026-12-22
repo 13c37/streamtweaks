@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         streamtweaks
 // @namespace    https://github.com/13c37/kicktweaks
-// @version      0.5.3
+// @version      0.5.4
 // @description  kick and twitch tweaks in one script · scroll volume, no reload on resize, vod resume · works with 7tv
 // @author       13c37
 // @license      MIT
@@ -101,13 +101,6 @@
   const SEL = {
     player: { css: '#injected-channel-player', on: ['channel', 'vod'] },
     video: { css: 'video#video-player', on: ['channel', 'vod'] },
-    chat: { css: '#channel-chatroom', on: ['channel'] },
-    chatMessages: { css: '#chatroom-messages', on: ['channel'] },
-    channelContent: { css: '#channel-content', on: ['channel'] },
-    sidebar: { css: '#sidebar-wrapper', on: ['home', 'channel'] },
-    sidebarFollowing: { css: '[data-testid^="sidebar-following-channel-"]', on: [] },
-    sidebarRecommended: { css: '[data-testid^="sidebar-recommended-channel-"]', on: ['home', 'channel'] },
-    collapseChat: { css: 'button[aria-label="Collapse chat"]', on: ['channel'] },
     // the player's controls only render while the mouse is over the player, so no page has them on load
     muteButton: { css: '#injected-channel-player button[aria-label^="Mute"], #injected-channel-player button[aria-label^="Unmute"]', on: [] },
     volumeSlider: { css: '#injected-channel-player [role="slider"][aria-label="Volume"]', on: [] },
@@ -308,6 +301,19 @@
     // changes save as they are made (switches act at once, see docs/settings-panel.md); a reload hint waits for close
     const onAtOpen = Object.fromEntries(MODULES.map((mod) => [mod.id, isOn(mod)]));
     let apply = false;
+    const applied = (mod) => {
+      if (running[mod.id]?.refresh) running[mod.id].refresh();
+      else if (running[mod.id]) apply = true;
+    };
+    // another tab may have saved since this page loaded: take its values over first, or the next change here would undo them
+    Object.assign(enabled, GM_getValue('modules', {}));
+    for (const mod of MODULES) {
+      const settings = store[mod.id];
+      const before = JSON.stringify(settings);
+      Object.assign(settings, mod.defaults, GM_getValue(mod.id, {}));
+      mod.load?.(settings);
+      if (JSON.stringify(settings) !== before) applied(mod);
+    }
     let filling = true;
     const save = () => {
       if (filling) return;
@@ -319,8 +325,7 @@
         enabled[mod.id] = on.checked;
         if (JSON.stringify(settings) === before) continue;
         GM_setValue(mod.id, { ...settings });
-        if (running[mod.id]?.refresh) running[mod.id].refresh();
-        else if (running[mod.id]) apply = true;
+        applied(mod);
       }
       GM_setValue('modules', { ...enabled });
     };
@@ -785,13 +790,23 @@
     },
     start(settings) {
       const site = VOLUME[SITE];
+      // a mouse notch (about 100 px) is one step; a touchpad sends many small events, which add up to one step per notch
+      const NOTCH = 100;
+      let rest = 0;
       document.addEventListener('wheel', (e) => {
         if (e.deltaY === 0) return;
         const slider = site.find(e.target);
         if (!slider) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        const step = (Number(settings.step) || 5) * (e.deltaY < 0 ? 1 : -1);
+        const px = e.deltaMode ? e.deltaY * NOTCH : e.deltaY; // lines or pages: a mouse
+        if (Math.abs(px) < NOTCH / 2) {
+          if (rest * px < 0) rest = 0;
+          rest += px;
+          if (Math.abs(rest) < NOTCH) return;
+        }
+        rest = 0;
+        const step = (Number(settings.step) || 5) * (px < 0 ? 1 : -1);
         const now = site.get(slider);
         const volume = Math.min(100, Math.max(0, now + step));
         if (volume !== now) site.set(slider, volume);

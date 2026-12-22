@@ -35,6 +35,11 @@ settings: userscript manager menu on kick.com or twitch.tv → **settings**. the
 
 ## changelog
 
+### 0.5.4
+
+- scroll volume: a touchpad no longer jumps to 0 or 100 %. its many small scroll events now add up to one step per mouse-wheel notch
+- settings: changes made in another open tab are no longer undone by the next change in this one
+
 ### 0.5.3
 
 - scroll volume: 3 % and 4 % steps to choose from too.

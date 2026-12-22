@@ -79,6 +79,12 @@ async def wheel(pg, selector, dy):
     await pg.mouse.wheel(0, dy)
     await pg.wait_for_timeout(300)
 
+# a touchpad: many small wheel events per swipe
+async def swipe(pg, selector, dy, events):
+    await ev(pg, """([css, deltaY, n]) => { const el = document.querySelector(css);
+        for (let i = 0; i < n; i++) el.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })); }""", [selector, dy, events])
+    await pg.wait_for_timeout(100)
+
 async def panel(pg):
     await ev(pg, "() => window.__menu.find((m) => m.name === 'settings').fn()")
     return await ev(pg, "() => [...document.querySelectorAll('.kt-head > span')].map((s) => s.firstChild.textContent)")
@@ -98,6 +104,15 @@ async def main():
         await wheel(pg, 'button[aria-label^="Mute"]', 100)
         s = await kick_state(pg)
         check('kick: works over the mute button too', s['slider'] == 50, s)
+        await swipe(pg, '.volume-track', -4, 10)
+        few = (await kick_state(pg))['slider']
+        await swipe(pg, '.volume-track', -4, 15)
+        s = await kick_state(pg)
+        check('kick: a touchpad\'s small events add up to one step per 100 px', few == 50 and s['slider'] == 55, [few, s])
+        await swipe(pg, '.volume-track', -4, 20)
+        await swipe(pg, '.volume-track', 4, 25)
+        s = await kick_state(pg)
+        check('kick: turning around on the touchpad starts counting anew', s['slider'] == 50, s)
         await wheel(pg, 'video#video-player', -100)
         check('kick: not over the rest of the player', (await kick_state(pg))['slider'] == 50)
         await wheel(pg, '#chatroom-messages' if await pg.query_selector('#chatroom-messages') else 'nav', -100)
@@ -171,6 +186,11 @@ async def main():
         check('twitch: the page does not scroll', s['scroll'] == 0, s)
         await wheel(pg, SLIDER, 100)
         check('twitch: down lowers it', (await twitch_state(pg))['slider'] == 50)
+        await swipe(pg, SLIDER, -4, 25)
+        up = (await twitch_state(pg))['slider']
+        await swipe(pg, SLIDER, 4, 25)
+        s = await twitch_state(pg)
+        check('twitch: a touchpad\'s small events add up to one step per 100 px', up == 55 and s['slider'] == 50 and s['seventv'] == 0, [up, s])
         await wheel(pg, '[data-a-target="player-mute-unmute-button"]', -100)
         s = await twitch_state(pg)
         check('twitch: not over the mute button (7tv\'s wheel still works there)', s['saved'] == '0.5' and s['seventv'] == 1, s)

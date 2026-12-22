@@ -67,13 +67,23 @@ defineModule({
   },
   start(settings) {
     const site = VOLUME[SITE];
+    // a mouse notch (about 100 px) is one step; a touchpad sends many small events, which add up to one step per notch
+    const NOTCH = 100;
+    let rest = 0;
     document.addEventListener('wheel', (e) => {
       if (e.deltaY === 0) return;
       const slider = site.find(e.target);
       if (!slider) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      const step = (Number(settings.step) || 5) * (e.deltaY < 0 ? 1 : -1);
+      const px = e.deltaMode ? e.deltaY * NOTCH : e.deltaY; // lines or pages: a mouse
+      if (Math.abs(px) < NOTCH / 2) {
+        if (rest * px < 0) rest = 0;
+        rest += px;
+        if (Math.abs(rest) < NOTCH) return;
+      }
+      rest = 0;
+      const step = (Number(settings.step) || 5) * (px < 0 ? 1 : -1);
       const now = site.get(slider);
       const volume = Math.min(100, Math.max(0, now + step));
       if (volume !== now) site.set(slider, volume);

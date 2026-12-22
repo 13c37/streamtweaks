@@ -7,7 +7,7 @@ https://kick.com/... url. The userscript manager's GM_* functions are stand-ins 
     python tests/core/suite.py                       # tests tests/.build/streamtweaks.test.user.js
     python tests/core/suite.py path/to/other.user.js
 """
-import asyncio, json, os, sys, urllib.parse
+import asyncio, contextlib, io, json, os, sys, urllib.parse
 from pathlib import Path
 from playwright.async_api import async_playwright
 
@@ -222,6 +222,23 @@ async def main():
         check('panel: light on kick\'s light theme', not await ev(pg, "() => document.querySelector('.kt-panel').classList.contains('kt-dark')"))
         await b.close()
 
+        # ── two tabs: the other one saved while this one was open ──────────────
+        b, pg, st = await setup(p)
+        await ev(pg, """() => { GM_setValue('test', { on: true, text: 'other tab', pick: 'b', dep: true });
+            GM_setValue('live', { level: 'high' }); GM_setValue('modules', { broken: false }); }""")
+        await open_panel(pg)
+        vals = await ev(pg, """() => Object.fromEntries([...document.querySelectorAll('.kt-panel [data-key]')]
+            .map(i => [i.dataset.key, i.type === 'checkbox' ? i.checked : i.value]))""")
+        check('two tabs: the panel shows what the other tab saved', vals == {'test': True, 'test.on': True, 'test.text': 'other tab', 'test.pick': 'b',
+              'test.dep': True, 'broken': False, 'live': True, 'live.level': 'high'}, vals)
+        check('two tabs: a module with refresh applies it', await ev(pg, '() => window.__kt.level') == 'high')
+        await pg.click(field('test.dep'))
+        saved = [await gm(pg, k) for k in ('test', 'live', 'modules')]
+        check('two tabs: a change here keeps the other tab\'s', saved == [{'on': True, 'text': 'other tab', 'pick': 'b', 'dep': False}, {'level': 'high'},
+              {'test': True, 'broken': False, 'live': True}], saved)
+        check('no page errors (two tabs)', not st['errs'], st['errs'])
+        await b.close()
+
         # ── two copies ─────────────────────────────────────────────────────────
         b, pg, st = await setup(p, copies=2)
         started = await ev(pg, '() => window.__kt.started.length')
@@ -239,6 +256,18 @@ async def main():
         check('release build: panel lists the real modules', 'player' in names and 'test tweak' not in names, names)
         check('no page errors (release build)', not st['errs'], st['errs'])
         await b.close()
+
+    # ── the canary: one failing check doesn't stop the others ──────────────────
+    sys.path.insert(0, str(ROOT / 'tests'))
+    import canary
+    async def broken(): raise TimeoutError('no button\nmore')
+    async def bot_check(): raise canary.Blocked
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out): got = await canary.attempt('sidebar', broken())
+    check('canary: an error in a check is reported as its failure', got is True and out.getvalue() == 'FAIL sidebar: could not be checked, TimeoutError: no button\n', out.getvalue())
+    try: await canary.attempt('sidebar', bot_check()); got = 'swallowed'
+    except canary.Blocked: got = 'passed on'
+    check('canary: a bot check is no failure of the check', got == 'passed on', got)
 
     failed = [n for n, ok in R if not ok]
     print(f'\n{len(R) - len(failed)}/{len(R)} passed')

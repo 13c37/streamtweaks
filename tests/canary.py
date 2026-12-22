@@ -10,7 +10,8 @@ after going to 960px and back. Read-only: no login, no chat, nothing sent. Run b
     node build.js --test
     python tests/canary.py
 
-exit 0: all match · exit 1: a selector broke (fix SEL and the fixture) · exit 2: kick blocked the browser (bot check)
+exit 0: all match · exit 1: a selector broke (fix SEL and the fixture) or a check could not run (its FAIL line says why)
+exit 2: kick blocked the browser (bot check) before anything failed
 """
 import asyncio, os, sys
 from pathlib import Path
@@ -22,6 +23,19 @@ RELEASE = ROOT / 'streamtweaks.user.js'
 SHIMS = (ROOT / 'tests' / 'core' / 'suite.py').read_text(encoding='utf-8').split('SHIMS = r"""', 1)[1].split('"""', 1)[0]
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36'
 
+class Blocked(Exception):
+    """kick shows a bot check instead of the page"""
+
+async def attempt(name, check):
+    """run one check (returns whether it failed); an error in it is that check's failure, the others still run"""
+    try:
+        return await check
+    except Blocked:
+        raise
+    except Exception as e:
+        print(f'FAIL {name}: could not be checked, {type(e).__name__}: {(str(e).strip() or "no message").splitlines()[0]}')
+        return True
+
 async def blocked(pg):
     title = (await pg.title()).lower()
     return 'just a moment' in title or 'attention required' in title or await pg.query_selector('#challenge-form, iframe[src*="challenges.cloudflare.com"]') is not None
@@ -32,6 +46,8 @@ async def settle(pg, css, timeout=20000):
     except Exception:
         pass
     await pg.wait_for_timeout(1500)
+    if await blocked(pg):
+        raise Blocked
 
 async def check_page(pg, want):
     return await pg.evaluate("""(want) => {
@@ -87,6 +103,47 @@ async def check_layout(b, channel):
     print(('FAIL ' if bad else 'PASS ') + f'desktop layout at 960px, sidebar kept closed {channel}', r)
     return bad
 
+async def report(pg, want, url):
+    r = await check_page(pg, want)
+    bad = bool(r.get('error') or r['missing'])
+    print(('FAIL ' if bad else 'PASS ') + f'{want} {url}', r)
+    return bad
+
+async def check_home(pg, channels):
+    await pg.goto('https://kick.com/', wait_until='domcontentloaded')
+    await settle(pg, '[data-testid^="sidebar-recommended-channel-"]')
+    channels += await pg.eval_on_selector_all('[data-testid^="sidebar-recommended-channel-"]',
+                                              'els => els.map(a => (a.closest("a") || a.querySelector("a") || a).getAttribute("href")).filter(Boolean)')
+    print('channels from the sidebar:', channels[:5])
+    if not channels:
+        print('FAIL no recommended channels in the sidebar')
+    return await report(pg, 'home', 'https://kick.com/') or not channels
+
+async def check_channel(pg, channel):
+    await pg.goto(channel, wait_until='domcontentloaded')
+    await settle(pg, 'video-player video')
+    return await report(pg, 'channel', channel)
+
+# the vod a viewer would click on the channel's videos tab; kick's /api/v2/channels/<slug>/videos lists ids
+# that are a 404 for some channels (checked 2026-12-11)
+async def check_vod(pg, channels):
+    for slug in channels[:5]:
+        await pg.goto(f'https://kick.com{slug}/videos', wait_until='domcontentloaded')
+        await settle(pg, 'a[data-testid="media-card-thumbnail"][href*="/videos/"]')
+        href = await pg.evaluate("() => document.querySelector('a[data-testid=\"media-card-thumbnail\"][href*=\"/videos/\"]')?.getAttribute('href')")
+        if not href:
+            continue
+        await pg.goto('https://kick.com' + href, wait_until='domcontentloaded')
+        # a vod for mature viewers has no player until the prompt is confirmed; the next channel's vod will do.
+        # checked by the button: the prompt's text is gone for a moment while the page loads
+        await settle(pg, 'video-player video, button:has-text("I am 18+")')
+        if await pg.locator('button:has-text("I am 18+")').count():
+            print(f'SKIP mature vod https://kick.com{href}')
+            continue
+        return await report(pg, 'vod', 'https://kick.com' + href)
+    print('SKIP vod: no vod found for the first channels')
+    return False
+
 async def main():
     failed = False
     async with async_playwright() as p:
@@ -95,60 +152,20 @@ async def main():
         await ctx.add_init_script(SHIMS)
         await ctx.add_init_script(path=SCRIPT)
         pg = await ctx.new_page()
-
-        await pg.goto('https://kick.com/', wait_until='domcontentloaded')
-        await settle(pg, '[data-testid^="sidebar-recommended-channel-"]')
-        if await blocked(pg):
-            print('BLOCKED kick.com showed a bot check; nothing checked')
+        channels = []
+        try:
+            failed |= await attempt('home', check_home(pg, channels))
+            if channels:
+                channel = 'https://kick.com' + channels[0]
+                failed |= await attempt(f'channel {channel}', check_channel(pg, channel))
+                failed |= await attempt('vod', check_vod(pg, channels))
+                failed |= await attempt(f'desktop layout and sidebar {channel}', check_layout(b, channel))
+        except Blocked:
+            print('BLOCKED kick.com showed a bot check; the remaining checks did not run')
             await b.close()
-            sys.exit(2)
-
-        # a live channel from the sidebar, then the newest vod of a channel that has one
-        channels = await pg.eval_on_selector_all('[data-testid^="sidebar-recommended-channel-"]',
-                                                 'els => els.map(a => (a.closest("a") || a.querySelector("a") || a).getAttribute("href")).filter(Boolean)')
-        print('channels from the sidebar:', channels[:5])
-        pages = [('home', None)]
-        if channels:
-            pages.append(('channel', 'https://kick.com' + channels[0]))
-        else:
-            print('FAIL no recommended channels in the sidebar')
-            failed = True
-
-        for want, url in pages:
-            if url:
-                await pg.goto(url, wait_until='domcontentloaded')
-                await settle(pg, 'video-player video')
-            r = await check_page(pg, want)
-            failed |= bool(r.get('error') or r['missing'])
-            print(('FAIL ' if r.get('error') or r['missing'] else 'PASS ') + f'{want} {url or "https://kick.com/"}', r)
-
-        # the vod a viewer would click on the channel's videos tab; kick's /api/v2/channels/<slug>/videos lists ids
-        # that are a 404 for some channels (checked 2026-12-11)
-        vod = None
-        for slug in channels[:5]:
-            await pg.goto(f'https://kick.com{slug}/videos', wait_until='domcontentloaded')
-            await settle(pg, 'a[data-testid="media-card-thumbnail"][href*="/videos/"]')
-            href = await pg.evaluate("() => document.querySelector('a[data-testid=\"media-card-thumbnail\"][href*=\"/videos/\"]')?.getAttribute('href')")
-            if not href:
-                continue
-            await pg.goto('https://kick.com' + href, wait_until='domcontentloaded')
-            # a vod for mature viewers has no player until the prompt is confirmed; the next channel's vod will do.
-            # checked by the button: the prompt's text is gone for a moment while the page loads
-            await settle(pg, 'video-player video, button:has-text("I am 18+")')
-            if await pg.locator('button:has-text("I am 18+")').count():
-                print(f'SKIP mature vod https://kick.com{href}')
-                continue
-            vod = 'https://kick.com' + href
-            break
-        if vod:
-            r = await check_page(pg, 'vod')
-            failed |= bool(r.get('error') or r['missing'])
-            print(('FAIL ' if r.get('error') or r['missing'] else 'PASS ') + f'vod {vod}', r)
-        else:
-            print('SKIP vod: no vod found for the first channels')
-        if channels:
-            failed |= await check_layout(b, 'https://kick.com' + channels[0])
+            sys.exit(1 if failed else 2)
         await b.close()
     sys.exit(1 if failed else 0)
 
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())
