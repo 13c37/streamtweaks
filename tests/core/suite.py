@@ -276,6 +276,27 @@ async def main():
     except canary.Blocked: got = 'passed on'
     check('canary: a bot check is no failure of the check', got == 'passed on', got)
 
+    # kick answers too many requests with a 429 and json instead of the page; a vod whose player lost its id is a real failure
+    async def vod(r):
+        slug, _, rest = urllib.parse.urlparse(r.request.url).path[1:].partition('/')
+        if rest == 'videos': await r.fulfill(body=f'<!doctype html><a data-testid="media-card-thumbnail" href="/{slug}/videos/1">vod</a>', content_type='text/html')
+        elif slug == 'refused': await r.fulfill(status=429, body='{"error": "Request blocked by security policy."}', content_type='application/json')
+        else: await r.fulfill(body='<!doctype html><body><div id="renamed"><video-player><video id="video-player"></video></video-player></div>', content_type='text/html')
+    async def canary_vod(b, slug):
+        ctx = await b.new_context()
+        await ctx.route('https://kick.com/**', vod)
+        await ctx.add_init_script(SHIMS)
+        await ctx.add_init_script(path=SCRIPT)
+        try: return await canary.check_vod(await ctx.new_page(), [slug])
+        except canary.Blocked: return 'blocked'
+    out = io.StringIO()
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+        with contextlib.redirect_stdout(out): refused, renamed = await asyncio.gather(canary_vod(b, '/refused'), canary_vod(b, '/renamed'))
+        await b.close()
+    check('canary: a page kick refuses to send is a block, not missing selectors', refused == 'blocked' and 'refused' not in out.getvalue(), out.getvalue())
+    check('canary: a vod with a missing selector still fails', renamed is True and "'missing': ['player']" in out.getvalue(), out.getvalue())
+
     failed = [n for n, ok in R if not ok]
     print(f'\n{len(R) - len(failed)}/{len(R)} passed')
     sys.exit(1 if failed else 0)

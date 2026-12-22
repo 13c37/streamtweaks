@@ -1,7 +1,7 @@
 name: canary
 
 # checks every selector in SEL (src/core.js) against the real kick.com once a week, read-only and logged out.
-# a failed check opens (or comments on) one issue labelled "canary"; a bot check from kick only warns.
+# a failed check opens (or comments on) one issue labelled "canary"; a block by kick (bot check, rate limit) only warns.
 
 on:
   schedule:
@@ -41,7 +41,7 @@ jobs:
           python tests/canary.py 2>&1 | tee canary.txt
           code=${PIPESTATUS[0]}
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "$code" = 2 ]; then echo "::warning::kick.com showed a bot check, not everything was checked"; fi
+          if [ "$code" = 2 ]; then echo "::warning::kick.com blocked the browser (bot check or rate limit), not everything was checked"; fi
           if [ "$code" = 1 ] || [ "$code" -gt 2 ]; then exit 1; fi
           exit 0
 

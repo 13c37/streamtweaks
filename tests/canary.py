@@ -11,7 +11,7 @@ after going to 960px and back, and the background quality tweak must still find 
     python tests/canary.py
 
 exit 0: all match · exit 1: a selector broke (fix SEL and the fixture) or a check could not run (its FAIL line says why)
-exit 2: kick blocked the browser (bot check) before anything failed
+exit 2: kick blocked the browser (bot check or rate limit) before anything failed
 """
 import asyncio, os, sys
 from pathlib import Path
@@ -24,7 +24,7 @@ SHIMS = (ROOT / 'tests' / 'core' / 'suite.py').read_text(encoding='utf-8').split
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36'
 
 class Blocked(Exception):
-    """kick shows a bot check instead of the page"""
+    """kick shows a bot check or an error (rate limit) instead of the page"""
 
 async def attempt(name, check):
     """run one check (returns whether it failed); an error in it is that check's failure, the others still run"""
@@ -41,6 +41,9 @@ async def blocked(pg):
     return 'just a moment' in title or 'attention required' in title or await pg.query_selector('#challenge-form, iframe[src*="challenges.cloudflare.com"]') is not None
 
 async def settle(pg, css, timeout=20000):
+    # too many requests: kick sends a 429 with {"error": "Request blocked by security policy."} instead of the page (seen 2026-12-22)
+    if await pg.evaluate('() => document.contentType') != 'text/html':
+        raise Blocked
     try:
         await pg.wait_for_selector(css, timeout=timeout, state='attached')
     except Exception:
@@ -169,7 +172,7 @@ async def main():
                 failed |= await attempt('vod', check_vod(pg, channels))
                 failed |= await attempt(f'desktop layout, sidebar and background quality {channel}', check_layout(b, channel))
         except Blocked:
-            print('BLOCKED kick.com showed a bot check; the remaining checks did not run')
+            print('BLOCKED kick.com showed a bot check or refused a page (rate limit); the remaining checks did not run')
             await b.close()
             sys.exit(1 if failed else 2)
         await b.close()
