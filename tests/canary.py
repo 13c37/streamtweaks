@@ -4,7 +4,7 @@ Opens the real kick.com home page, a live channel and one of its vods in headles
 (`node build.js --test`) and checks every SEL entry in src/core.js on the pages its `on` list names. Then the channel
 again with the release build, narrowed from 1600 to 960px: kick's desktop layout must stay (its 64rem breakpoint in js,
 css and its breakPoints object; see docs/research.md), and the sidebar closed by hand at 1600px must still be closed
-after going to 960px and back. Read-only: no login, no chat, nothing sent. Run by
+after going to 960px and back, and the background quality tweak must still find its flag in kick's player config. Read-only: no login, no chat, nothing sent. Run by
 .github/workflows/canary.yml once a week and by hand before a release.
 
     node build.js --test
@@ -71,6 +71,12 @@ async def check_layout(b, channel):
         return {'status': r.status, 'text': await r.text()}
     await ctx.expose_function('__gmFetch', gm_fetch)
     await ctx.add_init_script(SHIMS)
+    # background quality on; the spy sits under the script's hook and sees what reaches kick's player worker
+    await ctx.add_init_script('''(() => { localStorage.setItem('gm:modules', '{"background":true}'); window.__background = [];
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (m, ...rest) {
+        for (const arg of m?.args ?? []) { const flag = arg?.features?.optimizeBackgroundPlayback?.enabled; if (flag !== undefined) window.__background.push(flag); }
+        return post.call(this, m, ...rest); }; })();''')
     await ctx.add_init_script(path=RELEASE)
     await ctx.add_init_script('''(() => { const mm = window.matchMedia; window.__queries = new Set();
       window.matchMedia = function (q) { window.__queries.add(String(q)); return mm.call(this, q); }; })();''')
@@ -91,6 +97,7 @@ async def check_layout(b, channel):
     r = await pg.evaluate('''() => ({
       queries: [...window.__queries].some((q) => /\\(min-width:\\s*64rem\\)/.test(q)),
       css: (document.getElementById('kt-player-layout')?.textContent || '').includes('40rem'),
+      background: window.__background,
       reload: window.__events.length > 0 || window.__wrap !== document.getElementById('injected-channel-player'),
       input: Math.round(document.querySelector('#channel-chatroom [contenteditable]')?.getBoundingClientRect().width ?? -1) })''')
     await pg.set_viewport_size({'width': 1600, 'height': 900})
@@ -99,8 +106,9 @@ async def check_layout(b, channel):
     await ctx.close()
     # the chat input is 22px when kick's breakPoints object kept 1024; missing chat (it failed to connect) is not checked
     # sidebar: 56px collapsed, 256px open
-    bad = not r['queries'] or not r['css'] or r['reload'] or 0 <= r['input'] < 100 or not 0 < r['sidebar'] < 100
-    print(('FAIL ' if bad else 'PASS ') + f'desktop layout at 960px, sidebar kept closed {channel}', r)
+    # background: kick's player config must still carry the flag, and it must arrive switched off
+    bad = not r['background'] or any(r['background']) or not r['queries'] or not r['css'] or r['reload'] or 0 <= r['input'] < 100 or not 0 < r['sidebar'] < 100
+    print(('FAIL ' if bad else 'PASS ') + f'desktop layout at 960px, sidebar kept closed, background quality {channel}', r)
     return bad
 
 async def report(pg, want, url):
@@ -159,7 +167,7 @@ async def main():
                 channel = 'https://kick.com' + channels[0]
                 failed |= await attempt(f'channel {channel}', check_channel(pg, channel))
                 failed |= await attempt('vod', check_vod(pg, channels))
-                failed |= await attempt(f'desktop layout and sidebar {channel}', check_layout(b, channel))
+                failed |= await attempt(f'desktop layout, sidebar and background quality {channel}', check_layout(b, channel))
         except Blocked:
             print('BLOCKED kick.com showed a bot check; the remaining checks did not run')
             await b.close()

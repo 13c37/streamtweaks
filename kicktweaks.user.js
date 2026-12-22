@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         streamtweaks
 // @namespace    https://github.com/13c37/kicktweaks
-// @version      0.5.4
+// @version      0.6.0
 // @description  kick and twitch tweaks in one script · scroll volume, no reload on resize, vod resume · works with 7tv
 // @author       13c37
 // @license      MIT
@@ -52,6 +52,7 @@
    * @property {string[]} [sites] 'kick', 'twitch': where it runs and shows in the panel; default ['kick']
    * @property {string} name       switch label in the panel
    * @property {string} [hint]     one line under the switch
+   * @property {boolean} [off]     off until switched on in the panel; default is on
    * @property {object} defaults   the module's settings
    * @property {Array} fields      [[section, [[key, label, control, hint?]]]]; control: 'switch' | 'text' | 'text:<placeholder>' | [[value, text]]
    * @property {(settings: object) => void} [load]   fixes stored values after loading (e.g. a removed preset)
@@ -65,7 +66,7 @@
   const defineModule = (mod) => { if ((mod.sites || ['kick']).includes(SITE)) MODULES.push(mod); };
 
   const enabled = GM_getValue('modules', {});
-  const isOn = (mod) => enabled[mod.id] !== false;
+  const isOn = (mod) => enabled[mod.id] ?? !mod.off;
   const store = {};
   const running = {};
 
@@ -364,7 +365,7 @@
       clearTimeout(resetTimer);
       reset.textContent = resetLabel;
       filling = true;
-      fill((mod) => mod.defaults, () => true);
+      fill((mod) => mod.defaults, (mod) => !mod.off);
       filling = false;
       save();
     } });
@@ -813,6 +814,41 @@
       }, { passive: false, capture: true });
       // the step is read on every wheel
       return { refresh() {} };
+    },
+  });
+
+  // ── background: keeps the picked quality while the tab is hidden ───────────
+  // kick and twitch run the same player (amazon ivs). 60 seconds after its tab is hidden (another tab in front, the window
+  // minimised or covered, also while picture-in-picture shows it) the player drops to 480p (kick) or 360p (twitch), whatever
+  // quality was picked, and goes back once the tab is seen again (docs/research.md). amazon ships that switched off, both
+  // sites switch it on with `features.optimizeBackgroundPlayback` in the config the page posts to the player's worker.
+  // only that flag is changed on its way to the worker. the page still knows that it is hidden, so what the sites count
+  // and pause in hidden tabs stays as it is.
+  defineModule({
+    id: 'background',
+    sites: ['kick', 'twitch'],
+    name: 'background quality',
+    hint: `keeps the quality when the tab is hidden, also for picture-in-picture: ${SITE} lowers it after a minute. uses more data`,
+    off: true,
+    defaults: {},
+    fields: [],
+    start() {
+      const keep = (config) => {
+        const features = config?.features;
+        if (!features?.optimizeBackgroundPlayback?.enabled) return config;
+        // a copy: the page keeps its own config object
+        return { ...config, features: { ...features, optimizeBackgroundPlayback: { ...features.optimizeBackgroundPlayback, enabled: false } } };
+      };
+      const worker = unsafeWindow.Worker.prototype;
+      const post = worker.postMessage;
+      // the player's calls are { id, funcName, args }; the config is an argument of `create` and `updatePlayerConfiguration`
+      worker.postMessage = function (message, ...rest) {
+        if (message && typeof message.funcName === 'string' && Array.isArray(message.args)) {
+          const args = message.args.map(keep);
+          if (args.some((arg, i) => arg !== message.args[i])) message = { ...message, args };
+        }
+        return post.call(this, message, ...rest);
+      };
     },
   });
 

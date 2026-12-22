@@ -129,7 +129,7 @@ async def main():
         s = await kick_state(pg)
         check('kick: on a live channel too, muted at start', s['slider'] == 5 and not s['muted'], s)
         names = await panel(pg)
-        check('kick: the panel lists player, scroll volume and sidebar', names == ['player', 'scroll volume', 'sidebar'], names)
+        check('kick: the panel lists every tweak', names == ['player', 'scroll volume', 'background quality', 'sidebar'], names)
         check('no page errors (kick)', not st['errs'], st['errs'])
         await b.close()
 
@@ -176,7 +176,7 @@ async def main():
         # ── twitch: through twitch's own slider, only over the slider ──────────
         b, ctx, st = await setup(p)
         pg = await twitch_page(ctx, st)
-        check('twitch: only the shared modules run', await panel(pg) == ['scroll volume'])
+        check('twitch: only the shared modules run', await panel(pg) == ['scroll volume', 'background quality'])
         await ev(pg, "() => document.querySelector('.kt-x').click()")
         await wheel(pg, SLIDER, -100)
         s = await twitch_state(pg)

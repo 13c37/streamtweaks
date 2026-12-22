@@ -31,6 +31,14 @@ defineModule({
   start() { throw new Error('broken on purpose'); },
 });
 defineModule({
+  id: 'optin',
+  name: 'opt-in tweak',
+  off: true,
+  defaults: {},
+  fields: [],
+  start() { unsafeWindow.__kt.optin = true; },
+});
+defineModule({
   id: 'live',
   name: 'live tweak',
   hint: 'applies settings without a reload',

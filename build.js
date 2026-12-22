@@ -14,7 +14,7 @@ const SRC = path.join(ROOT, 'src');
 const OUTS = ['streamtweaks.user.js', 'kicktweaks.user.js'].map((file) => path.join(ROOT, file));
 const TEST_OUT = path.join(ROOT, 'tests', '.build', 'streamtweaks.test.user.js');
 // order of the settings panel
-const MODULES = ['player', 'volume', 'sidebar'];
+const MODULES = ['player', 'volume', 'background', 'sidebar'];
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n').trimEnd();
 const indent = (text) => text.replace(/^(?=.)/gm, '  ');

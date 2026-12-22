@@ -56,6 +56,23 @@ the gap: nobody ships **one maintained, tested, cross-browser userscript of smal
 - kick keeps chat settings in `localStorage['chatroom-user-preferences']` (font size, spacing, timestamps, leaderboard, banner): don't duplicate those settings.
 - class names are tailwind utility soup: never select by class; use ids, `data-testid`, `aria-label`, element names.
 
+## quality in hidden tabs, kick and twitch (checked 2026-12-22)
+
+- both sites run amazon's ivs player core. since web sdk 1.45.0 it can lower the quality in a hidden tab: after `switchDelayMs` (60 s) it takes the best sd quality, in auto and with a picked quality, and goes back when the tab is seen again. amazon ships it off ([release notes](https://docs.aws.amazon.com/ivs/latest/LowLatencyUserGuide/release-notes.html), [optimizing background playback](https://docs.aws.amazon.com/ivs/latest/LowLatencyUserGuide/web-getting-started.html)).
+- both sites switch it on: kick in `create({ optimizeBackgroundPlayback: { enabled: true, switchDelayMs: 6e4 } })`, twitch in its player core's defaults (`enabled: true, maxPixelArea: 230400`, that is 640×360).
+- the page posts `{ id, funcName, args }` to the player's `Worker`; the config (`features.optimizeBackgroundPlayback`) is an argument of `create` and `updatePlayerConfiguration`, `setVisible` follows `visibilitychange`.
+- measured live, logged out, 720p picked, `document.hidden` faked and `visibilitychange` sent: after 60 s kick went from 720 to 480 and twitch from 720 to 360; with the flag off both stayed at 720.
+- who asks for it: [twitch - disable automatic video downscale](https://greasyfork.org/en/scripts/383093) (34,600 installs), [twitch - keep tab active](https://greasyfork.org/en/scripts/553862), [kick keep quality](https://greasyfork.org/en/scripts/603123) (picture-in-picture). on twitch frankerfacez's player code has a `player.force-visible` setting that hides the hidden tab from the player; nothing for it was found in 7tv and betterttv. kick has only single scripts.
+
+## what else player users ask for (checked 2026-12-22)
+
+| wish | source | who has it |
+|---|---|---|
+| audio compressor / normalizer | [7tv 598](https://github.com/SevenTV/Extension/issues/598), 20 reactions, open since 2023 | frankerfacez (twitch), [kick & youtube audio maximizer](https://greasyfork.org/en/scripts/536893) |
+| reload the player by itself after an error | [frankerfacez 1489](https://github.com/FrankerFaceZ/FrankerFaceZ/issues/1489), [twitch auto reload on error 2000](https://greasyfork.org/en/scripts/541294) | frankerfacez has a reset button |
+| automatic theatre mode | [nipahtv 238](https://github.com/Xzensi/NipahTV/issues/238), [kick auto theatermode](https://greasyfork.org/en/scripts/573210) | betterttv (twitch) |
+| middle click mutes | [twitch](https://greasyfork.org/en/scripts/501777), [kick](https://greasyfork.org/en/scripts/573220) | frankerfacez (twitch) |
+
 ## twitch.tv page (probed 2026-12-17, live channel, desktop, logged in, 7tv installed)
 
 - react app with client-side routing; markup hooks are `data-a-target` attributes, class names are generated (`ScRange…`, `ScCoreButton…`): never select by class.

@@ -155,11 +155,11 @@ async def main():
         check('panel: event announced', await ev(pg, '() => window.__opened') == 1)
         check('panel: dark on kick\'s dark page', await ev(pg, "() => document.querySelector('.kt-panel').classList.contains('kt-dark')"))
         heads = await ev(pg, "() => [...document.querySelectorAll('.kt-head > span')].map(s => s.firstChild.textContent)")
-        check('panel: one section per module, in order', heads == ['test tweak', 'broken tweak', 'live tweak'], heads)
+        check('panel: one section per module, in order', heads == ['test tweak', 'broken tweak', 'opt-in tweak', 'live tweak'], heads)
         vals = await ev(pg, """() => Object.fromEntries([...document.querySelectorAll('.kt-panel [data-key]')]
             .map(i => [i.dataset.key, i.type === 'checkbox' ? i.checked : i.value]))""")
         check('panel: shows defaults', vals == {'test': True, 'test.on': True, 'test.text': 'abc', 'test.pick': 'a', 'test.dep': False,
-                                                 'broken': True, 'live': True, 'live.level': 'low'}, vals)
+                                                 'broken': True, 'optin': False, 'live': True, 'live.level': 'low'}, vals)
         await pg.click(field('test.on'))
         check('panel: sync disables dependent fields', await pg.is_disabled(field('test.dep')))
         await pg.click(field('test.on'))
@@ -178,9 +178,15 @@ async def main():
         check('panel: module switched off greys out its fields', await pg.is_disabled(field('test.text')))
         await pg.keyboard.press('Escape')
         check('panel: switching a module asks for a reload', await toast(pg) == 'Reload kick to switch tweaks on or off', await toast(pg))
-        check('panel: switch stored', await gm(pg, 'modules') == {'test': False, 'broken': True, 'live': True}, await gm(pg, 'modules'))
+        check('panel: switch stored', await gm(pg, 'modules') == {'test': False, 'broken': True, 'optin': False, 'live': True}, await gm(pg, 'modules'))
         await goto(pg, 'https://kick.com/xqc')
         check('switched off: does not start after a reload', await ev(pg, '() => window.__kt.started') == [])
+        off = await ev(pg, '() => window.__kt.optin')
+        await open_panel(pg)
+        await pg.click(field('optin'))
+        await pg.keyboard.press('Escape')
+        await goto(pg, 'https://kick.com/xqc')
+        check('a module with off: true starts only once it is switched on', not off and await ev(pg, '() => window.__kt.optin') is True, off)
 
         await open_panel(pg)
         await pg.click('.kt-reset')
@@ -189,6 +195,7 @@ async def main():
         await pg.click('.kt-reset')
         reset = await ev(pg, "() => [document.querySelector('[data-key=test]').checked, document.querySelector('[data-key=\"test.text\"]').value]")
         check('panel: second click resets to defaults', reset == [True, 'abc'], reset)
+        check('panel: reset switches a module with off: true off again', (await gm(pg, 'modules'))['optin'] is False, await gm(pg, 'modules'))
         check('panel: reset is saved at once', (await gm(pg, 'modules'))['test'] is True and (await gm(pg, 'test'))['text'] == 'abc', await gm(pg, 'test'))
         await pg.keyboard.press('Escape')
         check('panel: esc closes it', not await pg.query_selector('.kt-overlay'))
@@ -230,12 +237,12 @@ async def main():
         vals = await ev(pg, """() => Object.fromEntries([...document.querySelectorAll('.kt-panel [data-key]')]
             .map(i => [i.dataset.key, i.type === 'checkbox' ? i.checked : i.value]))""")
         check('two tabs: the panel shows what the other tab saved', vals == {'test': True, 'test.on': True, 'test.text': 'other tab', 'test.pick': 'b',
-              'test.dep': True, 'broken': False, 'live': True, 'live.level': 'high'}, vals)
+              'test.dep': True, 'broken': False, 'optin': False, 'live': True, 'live.level': 'high'}, vals)
         check('two tabs: a module with refresh applies it', await ev(pg, '() => window.__kt.level') == 'high')
         await pg.click(field('test.dep'))
         saved = [await gm(pg, k) for k in ('test', 'live', 'modules')]
         check('two tabs: a change here keeps the other tab\'s', saved == [{'on': True, 'text': 'other tab', 'pick': 'b', 'dep': False}, {'level': 'high'},
-              {'test': True, 'broken': False, 'live': True}], saved)
+              {'test': True, 'broken': False, 'optin': False, 'live': True}], saved)
         check('no page errors (two tabs)', not st['errs'], st['errs'])
         await b.close()
 
