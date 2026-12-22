@@ -1,6 +1,6 @@
 # streamtweaks
 
-a userscript with small tweaks for kick.com and twitch.tv: scroll over the volume slider to change the volume, and on kick no more streams reloading and vods restarting when you resize or snap the window, the full desktop player in half-screen windows, and a sidebar that stays open or closed as you left it. every tweak has its own switch in one settings panel. works next to 7tv, nipahtv and kick enhancer. formerly kicktweaks: existing installs update to it by themselves and keep their settings.
+a userscript with small tweaks for kick.com and twitch.tv: scroll over the volume slider to change the volume, keep the quality while the tab is hidden, and on kick no more streams reloading and vods restarting when you resize or snap the window, the full desktop player in half-screen windows, and a sidebar that stays open or closed as you left it. every tweak has its own switch in one settings panel. works next to 7tv, nipahtv and kick enhancer. formerly kicktweaks: existing installs update to it by themselves and keep their settings.
 
 [![tests](https://github.com/13c37/streamtweaks/actions/workflows/tests.yml/badge.svg)](https://github.com/13c37/streamtweaks/actions/workflows/tests.yml)
 [![greasy fork version](https://img.shields.io/greasyfork/v/610401?label=greasy%20fork)](https://greasyfork.org/en/scripts/610401)
@@ -13,6 +13,7 @@ a userscript with small tweaks for kick.com and twitch.tv: scroll over the volum
 |---|---|---|
 | **scroll volume** | kick, twitch | scroll over the volume slider (on kick also the mute button) to change the volume, in steps of 1, 2, 3, 4, 5 or 10 %, like on youtube: only there, not over the whole player, and the page doesn't scroll while you do it |
 | **player** | kick | keeps kick's desktop layout down to 640 px wide, so a half-snapped window keeps all player buttons and the stream doesn't reload (kick switches to its phone layout below 1024 px); keeps a vod's position (and pause) when kick still reloads the player; a vod continues where you stopped, also after closing the tab (a link with `?t=` wins); new tabs start with the quality you picked last |
+| **background quality** | kick, twitch | off by default. keeps the quality you picked while the tab is hidden, minimised or only shown as picture-in-picture: after a minute kick lowers it to 480p and twitch to 360p, even if you picked one yourself. uses more data |
 | **sidebar** | kick | keeps kick's left sidebar open or closed as you left it: kick opens or closes it by itself when the window crosses 1280 px, and forgets your choice on reload |
 
 ## install
@@ -38,6 +39,10 @@ settings: userscript manager menu on kick.com or twitch.tv → **settings**. the
 - **debug**: open devtools (`f12`) → console and filter for `[streamtweaks]`.
 
 ## changelog
+
+### 0.6.0
+
+- background quality (new, kick and twitch, off by default): the stream keeps its quality while the tab is hidden, also in picture-in-picture. both sites lower it after a minute, to 480p on kick and 360p on twitch, even if you picked a quality yourself. it uses more data, so switch it on in the settings and reload
 
 ### 0.5.4
 

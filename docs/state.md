@@ -13,6 +13,7 @@ streamtweaks (formerly kicktweaks): small, switchable kick.com and twitch.tv twe
 - 0.5.0: renamed to streamtweaks, twitch added. scroll volume became its own module `volume` (kick and twitch), the panel shows the current site's modules; on twitch it works over the volume slider only. volume suite (28 checks, twitch fixture with react's value tracker and 7tv's wheel volume). checked on real twitch.tv with 7tv (one 5 % step, twitch saved it, 7tv didn't double it, no page scroll; 2026-12-17). left for the maintainer: the repo rename and greasy fork sync url (see needs the maintainer).
 - 0.5.1 (2026-12-17): kick started nesting modules in its turbopack chunks, so the `onExports` hook missed `breakPoints` and the sidebar store (the canary caught it: chat input 22 px at 960 px, sidebar reopened). the hook now finds factories at any depth; the fixture uses the nested format; canary green again.
 - 0.5.4 (2026-12-22): a touchpad's small wheel events add up to one step per 100 px; the panel takes over what another tab saved. unused `SEL` entries removed (chat, sidebar and channel content: no module used them). a canary check that can't run is reported by name and the others still run.
+- 0.6.0 (2026-12-22): module `background` (kick and twitch, off by default): the player keeps its quality in a hidden tab; the core knows modules that start switched off (`off: true`). background suite (14 checks), the canary checks that kick's player config still has the flag. checked on real kick.com and twitch.tv in headless chrome with a faked hidden tab (720p kept over 75 s; without it 480 / 360 after 60 s). left for the maintainer: a really hidden tab and picture-in-picture, next to 7tv.
 - next: nothing planned; the scope is the player (decisions.md). ideas go to issues.
 - greasy fork: listed as script 610401 (2026-12-11), code and additional info synced from `main` by the push webhook (since 2026-12-12; 0.4.0 synced by hand before it).
 - the maintainer's real-browser check of 0.4.0 passed (2026-12-12).
@@ -33,4 +34,5 @@ chat tweaks, page cleanup, live latency / catch-up and watched-vod marks: out of
 ## needs the maintainer
 
 - real-browser checks before releases.
+- 0.6.0: a new `docs/settings.webp`, the panel has one more section.
 - 0.5.0: rename the github repo to `13c37/streamtweaks` before merging (the new `@updateURL` points there), then change the greasy fork sync url to `https://raw.githubusercontent.com/13c37/streamtweaks/main/streamtweaks.user.js` (and `GREASYFORK.md`), and check that a tampermonkey install updates in place.

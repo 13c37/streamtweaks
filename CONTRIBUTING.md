@@ -29,13 +29,13 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ### modules
 
-- one tweak = one file `src/modules/<id>.js` that calls `defineModule({ id, sites, name, hint, defaults, fields, load, clean, sync, start })` (documented in `src/core.js`).
+- one tweak = one file `src/modules/<id>.js` that calls `defineModule({ id, sites, name, hint, off, defaults, fields, load, clean, sync, start })` (documented in `src/core.js`).
 - `id` is the storage key (`GM_getValue(id)`) and the css prefix (`kt-<id>-…`): never rename it, users' settings live under it.
 - `sites` lists where it runs (`['kick']` by default, `'kick'` / `'twitch'`); the panel shows only the current site's modules. per-site differences inside one module go in a small adapter object keyed by `SITE` (see `src/modules/volume.js`), not in `if`s spread through the code.
 - everything a module does happens inside `start(settings)`; nothing at load time. the core starts each module in its own `try`, so one broken module can't take the others down.
 - a module returns `{ refresh }` when saved settings should apply without a reload; without it, saving changed settings asks for a reload.
 - kick changes pages without reloading: react to page changes with `onRoute(fn)` (gets `page()`: home, channel, vod, clip or other) and to dom changes with `observe(fn)` (one shared observer, at most once per frame). never add a module's own `MutationObserver` on the whole document.
-- tweaks that change how the player behaves default to off until they've been checked in the real browser for a release.
+- tweaks that change how the player behaves default to off until they've been checked in the real browser for a release: `off: true` for a whole module, or a `false` in its `defaults`.
 - no emotes, mod tools or ad blocking, and nothing kick's own chat settings already do (see [docs/decisions.md](docs/decisions.md)).
 
 ### selectors

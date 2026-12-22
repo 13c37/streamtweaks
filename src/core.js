@@ -20,6 +20,7 @@ const SITE = location.hostname === 'www.twitch.tv' ? 'twitch' : 'kick';
  * @property {string[]} [sites] 'kick', 'twitch': where it runs and shows in the panel; default ['kick']
  * @property {string} name       switch label in the panel
  * @property {string} [hint]     one line under the switch
+ * @property {boolean} [off]     off until switched on in the panel; default is on
  * @property {object} defaults   the module's settings
  * @property {Array} fields      [[section, [[key, label, control, hint?]]]]; control: 'switch' | 'text' | 'text:<placeholder>' | [[value, text]]
  * @property {(settings: object) => void} [load]   fixes stored values after loading (e.g. a removed preset)
@@ -33,7 +34,7 @@ const MODULES = [];
 const defineModule = (mod) => { if ((mod.sites || ['kick']).includes(SITE)) MODULES.push(mod); };
 
 const enabled = GM_getValue('modules', {});
-const isOn = (mod) => enabled[mod.id] !== false;
+const isOn = (mod) => enabled[mod.id] ?? !mod.off;
 const store = {};
 const running = {};
 
@@ -332,7 +333,7 @@ function openSettings() {
     clearTimeout(resetTimer);
     reset.textContent = resetLabel;
     filling = true;
-    fill((mod) => mod.defaults, () => true);
+    fill((mod) => mod.defaults, (mod) => !mod.off);
     filling = false;
     save();
   } });

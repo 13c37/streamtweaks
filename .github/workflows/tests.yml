@@ -31,6 +31,7 @@ jobs:
       - run: python tests/player/suite.py
       - run: python tests/sidebar/suite.py
       - run: python tests/volume/suite.py
+      - run: python tests/background/suite.py
 
   actionlint:
     runs-on: ubuntu-latest
