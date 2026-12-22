@@ -27,6 +27,8 @@ updates arrive automatically through your userscript manager.
 
 settings: userscript manager menu on kick.com or twitch.tv → **settings**. the panel shows the tweaks for the site you're on; settings are shared between both sites. every tweak has a switch at the top of its section; switching one on or off takes effect after reloading the page. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it. the panel follows the site's dark / light theme.
 
+<img src="docs/settings.webp" alt="the streamtweaks settings panel" width="300">
+
 ## troubleshooting
 
 - **nothing happens**: the script isn't running. check that it is enabled for kick.com / twitch.tv in the manager and, on chrome / edge, that **allow user scripts** is on (install step 2).
