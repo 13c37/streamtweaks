@@ -1,11 +1,11 @@
 # streamtweaks
 
+a userscript with small tweaks for kick.com and twitch.tv: scroll over the volume slider to change the volume, and on kick no more streams reloading and vods restarting when you resize or snap the window, the full desktop player in half-screen windows, and a sidebar that stays open or closed as you left it. every tweak has its own switch in one settings panel. works next to 7tv, nipahtv and kick enhancer. formerly kicktweaks: existing installs update to it by themselves and keep their settings.
+
 [![tests](https://github.com/13c37/streamtweaks/actions/workflows/tests.yml/badge.svg)](https://github.com/13c37/streamtweaks/actions/workflows/tests.yml)
 [![greasy fork version](https://img.shields.io/greasyfork/v/610401?label=greasy%20fork)](https://greasyfork.org/en/scripts/610401)
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610401?label=installs)](https://greasyfork.org/en/scripts/610401)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-
-a userscript with small tweaks for kick.com and twitch.tv: scroll over the volume slider to change the volume, and on kick no more streams reloading and vods restarting when you resize or snap the window, the full desktop player in half-screen windows, and a sidebar that stays open or closed as you left it. every tweak has its own switch in one settings panel. works next to 7tv, nipahtv and kick enhancer. formerly kicktweaks: existing installs update to it by themselves and keep their settings.
 
 ![kick in a half-width window: without streamtweaks it switches to the phone layout, with it the full player and the chat stay side by side](docs/preview.webp)
 
