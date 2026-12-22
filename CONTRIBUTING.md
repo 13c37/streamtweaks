@@ -23,6 +23,7 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 - edit `src/`, never the `*.user.js` files: `node build.js` writes `streamtweaks.user.js` and an identical `kicktweaks.user.js` by plain concatenation (header, then core, modules and start inside one function). no dependencies, no bundler.
 - commit both built files with their sources: userscript managers install and update from the raw github url. installs from before the rename (0.4.x and older) check `kicktweaks.user.js` for updates; keep it, or they stop updating.
 - module order in the settings panel is the `MODULES` list in `build.js`.
+- `docs/settings.webp` is a real capture of the panel in a normal browser on kick, dark theme, default settings; no test page renders. re-capture when the panel changes.
 - `node build.js --test` also writes `tests/.build/streamtweaks.test.user.js` (gitignored): the core with the test modules from `tests/core/module.js` instead of the real ones; never ship those. module suites (`tests/<id>/suite.py`) run against the release build.
 
 ### modules
