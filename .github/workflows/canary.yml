@@ -1,7 +1,7 @@
 name: canary
 
 # checks every selector in SEL (src/core.js) against the real kick.com once a week, read-only and logged out.
-# a broken selector opens (or comments on) one issue labelled "canary"; a bot check from kick only warns.
+# a failed check opens (or comments on) one issue labelled "canary"; a bot check from kick only warns.
 
 on:
   schedule:
@@ -38,30 +38,31 @@ jobs:
         id: canary
         run: |
           set +e
-          python tests/canary.py | tee canary.txt
+          python tests/canary.py 2>&1 | tee canary.txt
           code=${PIPESTATUS[0]}
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "$code" = 2 ]; then echo "::warning::kick.com showed a bot check, nothing was checked"; fi
+          if [ "$code" = 2 ]; then echo "::warning::kick.com showed a bot check, not everything was checked"; fi
           if [ "$code" = 1 ] || [ "$code" -gt 2 ]; then exit 1; fi
           exit 0
 
-      - name: report a broken selector
+      - name: report a failed check
         if: failure() && steps.canary.outputs.code != ''
         run: |
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           {
-            echo "the weekly canary found selectors that no longer match kick.com ([run]($run_url)):"
+            echo "the weekly canary failed on kick.com ([run]($run_url)):"
             echo
             echo '```'
             cat canary.txt
             echo '```'
             echo
-            echo "fix: update docs/research.md and tests/fixtures/kick.html, then SEL in src/core.js."
+            echo "a selector under 'missing': kick changed its markup. update docs/research.md and tests/fixtures/kick.html, then SEL in src/core.js."
+            echo "'could not be checked' or a traceback: the check itself failed. run the workflow again first; if it stays, look at that step in tests/canary.py."
           } > body.md
           gh label create canary --color d93f0b --description "live selector check failed" 2>/dev/null || true
           open=$(gh issue list --label canary --state open --json number --jq '.[0].number')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body-file body.md
           else
-            gh issue create --title "canary: kick.com markup changed" --label canary --body-file body.md
+            gh issue create --title "canary: check on kick.com failed" --label canary --body-file body.md
           fi

@@ -69,13 +69,6 @@ function toast(text) {
 const SEL = {
   player: { css: '#injected-channel-player', on: ['channel', 'vod'] },
   video: { css: 'video#video-player', on: ['channel', 'vod'] },
-  chat: { css: '#channel-chatroom', on: ['channel'] },
-  chatMessages: { css: '#chatroom-messages', on: ['channel'] },
-  channelContent: { css: '#channel-content', on: ['channel'] },
-  sidebar: { css: '#sidebar-wrapper', on: ['home', 'channel'] },
-  sidebarFollowing: { css: '[data-testid^="sidebar-following-channel-"]', on: [] },
-  sidebarRecommended: { css: '[data-testid^="sidebar-recommended-channel-"]', on: ['home', 'channel'] },
-  collapseChat: { css: 'button[aria-label="Collapse chat"]', on: ['channel'] },
   // the player's controls only render while the mouse is over the player, so no page has them on load
   muteButton: { css: '#injected-channel-player button[aria-label^="Mute"], #injected-channel-player button[aria-label^="Unmute"]', on: [] },
   volumeSlider: { css: '#injected-channel-player [role="slider"][aria-label="Volume"]', on: [] },
@@ -276,6 +269,19 @@ function openSettings() {
   // changes save as they are made (switches act at once, see docs/settings-panel.md); a reload hint waits for close
   const onAtOpen = Object.fromEntries(MODULES.map((mod) => [mod.id, isOn(mod)]));
   let apply = false;
+  const applied = (mod) => {
+    if (running[mod.id]?.refresh) running[mod.id].refresh();
+    else if (running[mod.id]) apply = true;
+  };
+  // another tab may have saved since this page loaded: take its values over first, or the next change here would undo them
+  Object.assign(enabled, GM_getValue('modules', {}));
+  for (const mod of MODULES) {
+    const settings = store[mod.id];
+    const before = JSON.stringify(settings);
+    Object.assign(settings, mod.defaults, GM_getValue(mod.id, {}));
+    mod.load?.(settings);
+    if (JSON.stringify(settings) !== before) applied(mod);
+  }
   let filling = true;
   const save = () => {
     if (filling) return;
@@ -287,8 +293,7 @@ function openSettings() {
       enabled[mod.id] = on.checked;
       if (JSON.stringify(settings) === before) continue;
       GM_setValue(mod.id, { ...settings });
-      if (running[mod.id]?.refresh) running[mod.id].refresh();
-      else if (running[mod.id]) apply = true;
+      applied(mod);
     }
     GM_setValue('modules', { ...enabled });
   };
