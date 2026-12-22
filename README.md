@@ -7,6 +7,8 @@
 
 a userscript with small tweaks for kick.com and twitch.tv: scroll over the volume slider to change the volume, and on kick no more streams reloading and vods restarting when you resize or snap the window, the full desktop player in half-screen windows, and a sidebar that stays open or closed as you left it. every tweak has its own switch in one settings panel. works next to 7tv, nipahtv and kick enhancer. formerly kicktweaks: existing installs update to it by themselves and keep their settings.
 
+![kick in a half-width window: without streamtweaks it switches to the phone layout, with it the full player and the chat stay side by side](docs/preview.webp)
+
 | tweak | site | what it does |
 |---|---|---|
 | **scroll volume** | kick, twitch | scroll over the volume slider (on kick also the mute button) to change the volume, in steps of 1, 2, 3, 4, 5 or 10 %, like on youtube: only there, not over the whole player, and the page doesn't scroll while you do it |
