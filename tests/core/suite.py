@@ -127,6 +127,8 @@ async def main():
         check('onRoute: home', (await routes())[-1] == 'home::', await routes())
 
         # ── dom observer ───────────────────────────────────────────────────────
+        # the route change above may still have a frame queued; let it run before counting
+        await ev(pg, '() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))')
         before = await ev(pg, '() => window.__kt.dom')
         await ev(pg, """() => { for (let i = 0; i < 50; i++) document.body.append(document.createElement('i')); }""")
         await pg.wait_for_timeout(100)
