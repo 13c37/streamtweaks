@@ -35,4 +35,4 @@ chat tweaks, page cleanup, live latency / catch-up and watched-vod marks: out of
 
 - real-browser checks before releases.
 - 0.6.0: a new `docs/settings.webp`, the panel has one more section.
-- 0.5.0: rename the github repo to `13c37/streamtweaks` before merging (the new `@updateURL` points there), then change the greasy fork sync url to `https://raw.githubusercontent.com/13c37/streamtweaks/main/streamtweaks.user.js` (and `GREASYFORK.md`), and check that a tampermonkey install updates in place.
+- 0.5.0 (the github repo is renamed to `13c37/streamtweaks`, where the new `@updateURL` points): change the greasy fork sync url to `https://raw.githubusercontent.com/13c37/streamtweaks/main/streamtweaks.user.js` (and `GREASYFORK.md`), and check that a tampermonkey install updates in place.
