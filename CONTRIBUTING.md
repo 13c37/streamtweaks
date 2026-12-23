@@ -48,7 +48,7 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 - run `node build.js --test`, then every suite (all pass) before every push (setup in [tests/README.md](tests/README.md)).
 - a bug fix comes with a check that fails without it; new behaviour comes with checks.
-- the suites cannot see the real kick: `tests/canary.py` checks every kick `SEL` entry against kick.com (twitch entries are checked in the real browser) (weekly in ci, and by hand before a release), and user-facing changes are checked in the real browser before merging (see testing setup).
+- the suites cannot see the real kick: `tests/canary.py` checks every kick `SEL` entry against kick.com, weekly in ci and by hand before a release (twitch entries are checked in the real browser), and user-facing changes are checked in the real browser before merging (see testing setup).
 
 ### releases
 
