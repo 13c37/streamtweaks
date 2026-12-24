@@ -1,6 +1,8 @@
 # streamtweaks
 
-a userscript with small tweaks for kick.com and twitch.tv: scroll over the volume slider to change the volume, keep the quality while the tab is hidden, and on kick no more streams reloading and vods restarting when you resize or snap the window, the full desktop player in half-screen windows, and a sidebar that stays open or closed as you left it. every tweak has its own switch in one settings panel. works next to 7tv, nipahtv and kick enhancer. formerly kicktweaks: existing installs update to it by themselves and keep their settings.
+a userscript with small tweaks for kick.com and twitch.tv. on both sites you can scroll over the volume slider to change the volume, and keep the quality while the tab is hidden. on kick, streams no longer reload and vods no longer restart when you resize or snap the window, half-screen windows keep the full desktop player, and the sidebar stays open or closed as you left it.
+
+every tweak has its own switch in one settings panel. works next to 7tv, nipahtv and kick enhancer. formerly kicktweaks: existing installs update to it by themselves and keep their settings.
 
 [![tests](https://github.com/13c37/streamtweaks/actions/workflows/tests.yml/badge.svg)](https://github.com/13c37/streamtweaks/actions/workflows/tests.yml)
 [![greasy fork version](https://img.shields.io/greasyfork/v/610401?label=greasy%20fork)](https://greasyfork.org/en/scripts/610401)
