@@ -31,7 +31,7 @@ async def setup(p, gm=None, width=1100):
     ctx = await b.new_context(viewport={'width': width, 'height': 800})
     st = {'errs': []}
     async def kick(r):
-        if not r.request.url.endswith('/__clip.webm'): return await r.fulfill(body=FIXTURE, content_type='text/html')
+        if '/__clip.webm' not in r.request.url: return await r.fulfill(body=FIXTURE, content_type='text/html')
         # byte ranges, or the browser can't seek in the clip
         start, _, end = (r.request.headers.get('range') or 'bytes=0-').removeprefix('bytes=').partition('-')
         start, end = int(start), int(end or len(CLIP) - 1)
@@ -167,6 +167,13 @@ async def main():
         await resize(pg, 600)
         s = await state(pg)
         check('keep position switched off: kick starts the vod over', s['t'] < 10, s)
+        await seek(pg, 120)
+        await pause(pg)
+        await ev(pg, "() => document.querySelector('video#video-player').play()")
+        await resize(pg, 1100)
+        await pause(pg)
+        pos = await positions(pg)
+        check('keep position switched off: the restart does not erase the resume point', 119 <= (pos.get('abc-123') or [0])[0] <= 125, pos)
         await b.close()
 
         # ── quality in new tabs ────────────────────────────────────────────────
@@ -185,6 +192,12 @@ async def main():
         await pg.reload()
         await pg.wait_for_function('window.__ready === true')
         check('quality: a tab keeps its own pick', await ev(pg, '() => window.__bootQuality') == '720')
+        await ev(pg, "() => localStorage.setItem('gm:player:quality', JSON.stringify('360'))")
+        await pg.reload()
+        await pg.wait_for_function('window.__ready === true')
+        await playing(pg)
+        await pg.wait_for_timeout(800)
+        check('quality: reloading an old tab keeps the newer pick of another tab', await ev(pg, "() => JSON.parse(localStorage.getItem('gm:player:quality'))") == '360')
         check('no page errors (quality)', not st['errs'], st['errs'])
         await b.close()
 
@@ -240,6 +253,22 @@ async def main():
         await pg.wait_for_timeout(500)
         s = await state(pg)
         check('resume: after a preroll ad, on the vod (not the ad)', 149 <= s['t'] <= 156 and s['src'] == '/__clip.webm', s)
+        await b.close()
+
+        b, ctx, st = await setup(p, gm={'player:positions': {'def-456': [60, 1]}})
+        pg = await open_page(ctx, st)
+        await seek(pg, 200)
+        await ev(pg, "() => window.__goKeepingVideo('/xqc/videos/def-456')")
+        await pg.wait_for_function("() => document.querySelector('video#video-player').currentSrc.endsWith('?next')")
+        await pg.wait_for_timeout(1500)
+        s, pos = await state(pg), await positions(pg)
+        check('resume: the next vod in the same <video> starts at its own place', 59 <= s['t'] <= 66, s)
+        check('resume: the vod before keeps its place', 199 <= (pos.get('abc-123') or [0])[0] <= 206, pos)
+        await ev(pg, "() => window.__goKeepingVideo('/xqc/videos/ghi-789')")
+        await pg.wait_for_function("() => document.querySelector('video#video-player').currentTime < 10")
+        await pg.wait_for_timeout(1500)
+        s = await state(pg)
+        check('resume: a vod without a saved place starts from the beginning, not where the last one was', s['t'] < 10, s)
         await b.close()
 
         many = {f'old-{n}': [100, n] for n in range(205)}

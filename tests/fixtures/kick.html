@@ -223,6 +223,18 @@ window.__bootQuality = sessionStorage.getItem('stream_quality');
     reset();
     paint();
   }
+  // vod to vod like kick (seen 2026-12-29): the same <video> goes on with the old stream for a moment, then loads the new one
+  window.__goKeepingVideo = (path) => {
+    history.pushState({}, '', path);
+    document.querySelector('#injected-embedded-channel-player-video').after(document.createElement('h1')); // the new vod's title
+    setTimeout(() => {
+      const video = document.querySelector('video#video-player');
+      video.removeAttribute('src');
+      video.load();
+      video.src = '/__clip.webm?next';
+      video.play().catch(() => {});
+    }, 1200);
+  };
   window.__go = (path) => { history.pushState({}, '', path); render(); };
   if (new URLSearchParams(location.search).has('light')) document.documentElement.classList.add('light');
   render();

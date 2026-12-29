@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         streamtweaks
 // @namespace    https://github.com/13c37/kicktweaks
-// @version      0.6.0
+// @version      0.6.1
 // @description  kick and twitch tweaks in one script · scroll volume, no reload on resize, vod resume · works with 7tv
 // @author       13c37
 // @license      MIT
@@ -497,10 +497,12 @@
       let quality = GM_getValue('player:quality', null);
       // before kick's player starts (document-start): a new tab gets the last quality picked in any tab
       if (settings.quality && quality !== null && sessionStorage.getItem(QUALITY) === null) sessionStorage.setItem(QUALITY, quality);
+      // only a change in this tab is a pick: a reloaded tab still holds its old quality, which must not undo a newer pick
+      let seen = sessionStorage.getItem(QUALITY);
       const rememberQuality = () => {
         const current = sessionStorage.getItem(QUALITY);
-        if (!settings.quality || current === null || current === quality) return;
-        quality = current;
+        if (!settings.quality || current === null || current === seen) return;
+        seen = quality = current;
         GM_setValue('player:quality', quality);
       };
       unsafeWindow.addEventListener('pagehide', rememberQuality);
@@ -517,12 +519,17 @@
       let vod = null; // id of the vod on this page; kept, because onRoute runs once the url already shows the next page
       let resumed = false; // this page's vod was resumed, or had nothing to resume
       let saved = 0;
+      let restarted = false; // kick reloaded the stream: its start isn't the user going back to the start
+      let key = null; // what this page plays: the vod id, or the path
+      let stale = null; // kick keeps its <video> between pages: until it reloads, it still holds what page `stale.key` played
+      const isStale = (v) => stale?.video === v;
       const isAd = (v) => /\/ads\//.test(v.currentSrc);
       // a late event of a <video> from the page before must not take this page's resume
       const current = (v) => v === video && v.isConnected;
       const savePosition = (v, now) => {
-        if (!settings.resume || !resumed || !vod || pending || !current(v) || isAd(v) || v.readyState < 1) return;
-        if (!now && Date.now() - saved < 5000) return;
+        if (!settings.resume || !resumed || !vod || pending || !current(v) || isStale(v) || isAd(v) || v.readyState < 1) return;
+        if (v.currentTime >= 30) restarted = false;
+        if (restarted || (!now && Date.now() - saved < 5000)) return;
         saved = Date.now();
         const positions = GM_getValue('player:positions', {});
         // the start and the end aren't worth resuming; a vod of a stream still running keeps growing, so its end moves
@@ -533,7 +540,7 @@
         GM_setValue('player:positions', positions);
       };
       const resume = (v) => {
-        if (resumed || pending || !vod || !current(v)) return;
+        if (resumed || pending || !vod || !current(v) || isStale(v)) return;
         if (!settings.resume || new URLSearchParams(location.search).has('t')) { resumed = true; return; }
         const position = GM_getValue('player:positions', {})[vod];
         if (!position) { resumed = true; return; }
@@ -544,7 +551,7 @@
       };
       const remember = (v) => {
         // only the page's current <video>: a removed one keeps playing for a moment, then the browser pauses it
-        if (v !== video || !v.isConnected || pending || v.readyState < 2 || v.currentTime < 1 || v.ended) return;
+        if (v !== video || !v.isConnected || isStale(v) || pending || v.readyState < 2 || v.currentTime < 1 || v.ended) return;
         last = { path: location.pathname, video: v, time: v.currentTime, duration: v.duration, paused: v.paused, rate: v.playbackRate };
       };
       const reloaded = () => {
@@ -569,7 +576,11 @@
         v.addEventListener('timeupdate', () => { remember(v); rememberQuality(); savePosition(v); });
         v.addEventListener('pause', () => { remember(v); savePosition(v, true); });
         v.addEventListener('seeked', () => remember(v));
-        v.addEventListener('emptied', reloaded);
+        v.addEventListener('emptied', () => {
+          if (isStale(v)) { stale = null; return; }
+          if (v === video) restarted = true;
+          reloaded();
+        });
         // after kick's own start-up code, which plays from 0
         v.addEventListener('loadedmetadata', () => setTimeout(() => { restore(v); resume(v); }));
         v.addEventListener('play', () => { if (Date.now() < holdPause) v.pause(); });
@@ -581,13 +592,16 @@
         if (video) savePosition(video, true);
         const p = page();
         vod = p.type === 'vod' ? p.id : null;
-        last = null; pending = null; holdPause = 0; video = null; resumed = false; saved = 0;
+        if (!stale && video?.readyState >= 1) stale = { video, key };
+        key = vod || location.pathname;
+        if (stale?.key === key) stale = null; // back on the page it was playing
+        last = null; pending = null; holdPause = 0; video = null; resumed = false; saved = 0; restarted = false;
       });
       observe(() => {
         const v = $('video');
         if (!v || v === video) return;
         // kick swapped the whole <video>: the old one is gone, the new one starts at 0
-        if (last && last.video === video && !video?.isConnected) reloaded();
+        if (last && last.video === video && !video?.isConnected) { restarted = true; reloaded(); }
         video = v;
         if (!hooked.has(v)) hook(v);
         if (v.readyState >= 1) setTimeout(() => { restore(v); resume(v); });

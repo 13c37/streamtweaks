@@ -42,6 +42,12 @@ settings: userscript manager menu on kick.com or twitch.tv → **settings**. the
 
 ## changelog
 
+### 0.6.1
+
+- vod resume (kick): the saved place is no longer lost when a resize makes kick restart the vod while "keep the position" is off
+- kick: opening another vod from a vod page no longer starts it at the time of the one you came from
+- quality (kick): reloading an older tab no longer replaces the quality you picked last in another tab
+
 ### 0.6.0
 
 - background quality (new, kick and twitch, off by default): the stream keeps its quality while the tab is hidden, also in picture-in-picture. both sites lower it after a minute, to 480p on kick and 360p on twitch, even if you picked a quality yourself. it uses more data, so switch it on in the settings and reload
