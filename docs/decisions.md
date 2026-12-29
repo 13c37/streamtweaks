@@ -1,5 +1,13 @@
 # decisions
 
+## principles
+
+what the decisions below have in common, as a guide for new ones. a specific decision wins over a principle; a case no principle covers goes to the maintainer.
+
+1. **leave what the site or another tool already does well.** streamtweaks fills gaps and runs next to the rest. (proof: no settings kick already has; no emotes, mod tools or ad blocking; audio compressor rejected because frankerfacez has it)
+2. **steer the site's own switches instead of repairing or faking afterwards.** change the one thing that causes the behaviour and nothing the rest of the page relies on. (proof: desktop layout kept by moving kick's breakpoint, #7; sidebar set through kick's store, #9; background quality is one player flag and no faked visibility, #26)
+3. **existing installs keep updating and keep their settings.** a rename or a restructure never costs a user anything. (proof: `@namespace` and `kicktweaks.user.js` stay after the rename, #16; old `scrollVolume` and `volumeStep` settings carry over into the own module)
+
 ## decisions
 
 - **a userscript, not a browser extension.** one file on greasy fork and github, works in violentmonkey, tampermonkey and scriptcat on chrome, firefox and edge; no store reviews, updates from the raw github url. an extension can come later from the same `src/` if a tweak ever needs extension-only apis.
